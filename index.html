@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Memorama - Árboles de Decisión y Valor Esperado2</title>
+<script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=ntTUR-6LfTQ3cu88Dc9bFSDw3DhW9DphJ06ghQwficp96VHAU-9AHK5qo-KVu4LnFG6wkIwEZosAjf2LuUx0tKrb01dsrRuq71SQ8B6SFVNAwDoj7oIDJlTPKsoX95B-akCmQsvZhtlE5I274ApEvY8T2p83WKiy1oKCkPmK1iu1BWX-TRakFLfpysGk95nZgvAClo7Wt3HJn-j4_oL90Qi7BPVvzqF62WEhZwyQFTiKJ6IoSaKwqyl4HsRzxtKbg68q_80UtM36Kw5KHVrVc4A702GJPHJB4NnA38uD-tbSCkvgEcERG2ZUC8qeoclb6a2rMIW8EPOtkeSoZ8tReg" charset="UTF-8"></script><style>
+body{
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg,#f4f6f9,#dfe9f3);
+    margin:0;padding:20px;
+}
+h1{text-align:center;color:#1f3c88}
+p{text-align:center}
+#game{
+    display:grid;
+    grid-template-columns:repeat(4,minmax(180px,1fr));
+    gap:14px;
+    max-width:1100px;
+    margin:auto;
+}
+.card{
+    height:150px;
+    perspective:1000px;
+    cursor:pointer;
+}
+.inner{
+    position:relative;
+    width:100%;height:100%;
+    transition:transform .6s;
+    transform-style:preserve-3d;
+}
+.card.flipped .inner{transform:rotateY(180deg);}
+.face{
+    position:absolute;width:100%;height:100%;
+    backface-visibility:hidden;
+    border-radius:14px;
+    box-shadow:0 4px 12px rgba(0,0,0,.15);
+    display:flex;align-items:center;justify-content:center;
+    text-align:center;padding:12px;box-sizing:border-box;
+}
+.front{
+    background:#1f3c88;color:white;font-size:28px;font-weight:bold;
+}
+.back{
+    background:white;color:#222;
+    transform:rotateY(180deg);
+    font-size:14px;
+}
+.matched .back{
+    background:#e9f7ef;
+}
+.watermark{
+    position:absolute;
+    inset:0;
+    display:none;
+    align-items:center;
+    justify-content:center;
+    font-size:72px;
+    font-weight:bold;
+    color:rgba(0,0,0,.15);
+    pointer-events:none;
+}
+.matched .watermark{display:flex;}
+#status{
+    text-align:center;
+    font-weight:bold;
+    margin:15px;
+}
+</style>
+</head>
+<body>
+    <h1>UNIVERSIDAD CIUDADANA NUEVO LEÓN</h1>
+    <h1>INGENIERÍA en DESARROLLO de SOFTWARE</h1>
+    <h1>Memorama: Árboles de Decisión y Valor Esperado</h1>
+<p>Encuentra cada concepto con su definición. Las parejas correctas quedan marcadas con el orden en que fueron descubiertas.</p>
+<div id="status">Parejas encontradas: 0/10</div>
+<div id="game"></div>
+
+<script>
+const pairs=[
+["Árbol de decisión","Herramienta gráfica utilizada para analizar decisiones, alternativas y posibles resultados bajo incertidumbre."],
+["Nodo de decisión","Punto del árbol representado por un cuadrado donde se elige entre varias alternativas."],
+["Nodo de probabilidad","Punto del árbol representado por un círculo donde ocurren eventos inciertos asociados a probabilidades."],
+["Rama","Línea que conecta los nodos y representa una decisión o un posible resultado."],
+["Alternativa","Cada una de las opciones disponibles que puede elegir quien toma la decisión."],
+["Resultado","Consecuencia final derivada de una combinación de decisiones y eventos probabilísticos."],
+["Probabilidad","Medida numérica de la posibilidad de que ocurra un evento entre 0 y 1."],
+["Valor esperado","Promedio ponderado de los posibles resultados considerando sus probabilidades."],
+["Ganancia esperada","Beneficio promedio esperado al considerar todos los escenarios posibles."],
+["Criterio de decisión","Método utilizado para seleccionar la mejor alternativa con base en el análisis realizado."]
+];
+
+let cards=[];
+pairs.forEach((p,i)=>{
+ cards.push({id:i,type:'c',text:p[0]});
+ cards.push({id:i,type:'d',text:p[1]});
+});
+cards.sort(()=>Math.random()-0.5);
+
+const game=document.getElementById("game");
+let opened=[];
+let lock=false;
+let found=0;
+let order=0;
+
+cards.forEach((c,index)=>{
+ const card=document.createElement("div");
+ card.className="card";
+ card.dataset.id=c.id;
+
+ card.innerHTML=`
+ <div class="inner">
+   <div class="face front">${c.type==='c'?'UCNL':'IDS'}</div>
+   <div class="face back">
+      <div class="watermark"></div>
+      ${c.text}
+   </div>
+ </div>`;
+
+ card.onclick=()=>{
+   if(lock || card.classList.contains("matched") || opened.includes(card)) return;
+   card.classList.add("flipped");
+   opened.push(card);
+
+   if(opened.length===2){
+      lock=true;
+      const [a,b]=opened;
+      if(a.dataset.id===b.dataset.id){
+          order++;
+          [a,b].forEach(x=>{
+             x.classList.add("matched");
+             x.querySelector(".watermark").textContent=order;
+          });
+          found++;
+          document.getElementById("status").textContent=`Parejas encontradas: ${found}/10`;
+          opened=[];
+          lock=false;
+          if(found===10){
+             document.getElementById("status").textContent="¡Felicidades! Has completado el memorama.";
+          }
+      }else{
+          setTimeout(()=>{
+             a.classList.remove("flipped");
+             b.classList.remove("flipped");
+             opened=[];
+             lock=false;
+          },1000);
+      }
+   }
+ };
+ game.appendChild(card);
+});
+</script>
+</body>
+</html>
